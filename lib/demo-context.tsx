@@ -127,7 +127,8 @@ export function UnikardSessionProvider({ children }: { children: React.ReactNode
 
   const isDemo = !connected && demoEnabled;
   const activeWallet = connected && realWallet ? realWallet : isDemo ? DEMO_WALLET : null;
-  const isConnectedOrDemo = Boolean(activeWallet) && authenticated;
+  const effectiveAuthenticated = connected || authenticated;
+  const isConnectedOrDemo = Boolean(activeWallet) && effectiveAuthenticated;
 
   return (
     <UnikardSessionContext.Provider
@@ -135,7 +136,7 @@ export function UnikardSessionProvider({ children }: { children: React.ReactNode
         activeWallet,
         isDemo,
         isConnectedOrDemo,
-        authenticated,
+        authenticated: effectiveAuthenticated,
         loginWithDemo,
         logoutDemo,
         enableDemo,

@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Eye, EyeOff, ScanFace } from "lucide-react";
+import { ArrowRight, BadgeCheck, Eye, EyeOff, ScanFace, Wallet } from "lucide-react";
 import { motion } from "framer-motion";
+import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { BrandLogo } from "@/components/brand-logo";
 import { useUnikardSession } from "@/lib/demo-context";
 import { isValidInstitutionalEmail, MOCK_STUDENT } from "@/data/mockStudent";
 
 export function LoginScreen() {
   const { loginWithDemo } = useUnikardSession();
+  const { setVisible } = useWalletModal();
   const [email, setEmail] = useState(MOCK_STUDENT.email);
   const [password, setPassword] = useState("unikard2026demo");
   const [showPassword, setShowPassword] = useState(false);
@@ -112,20 +114,35 @@ export function LoginScreen() {
           <span className="h-px flex-1 bg-white/10" />
         </div>
 
-        {/* Biometric Card matching mockup */}
-        <button
-          type="button"
-          onClick={handleFaceId}
-          disabled={biometricBusy}
-          className="flex w-full flex-col items-center justify-center gap-2.5 rounded-2xl border border-mint/25 bg-[#151F38]/90 px-4 py-5 text-center transition-all hover:border-mint/55 hover:bg-[#192642]"
-        >
-          <div className="flex h-11 w-11 items-center justify-center rounded-full border border-mint/35 bg-mint/15 text-mint">
-            <ScanFace className="h-5 w-5" />
-          </div>
-          <p className="text-xs font-semibold text-mint">
-            {biometricBusy ? "Verificando biometría…" : "Desbloquear con FaceID / Huella"}
-          </p>
-        </button>
+        {/* Biometric + Real Solana Wallet options */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={handleFaceId}
+            disabled={biometricBusy}
+            className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-mint/25 bg-[#151F38]/90 px-3 py-4 text-center transition-all hover:border-mint/55 hover:bg-[#192642]"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-mint/35 bg-mint/15 text-mint">
+              <ScanFace className="h-5 w-5" />
+            </div>
+            <p className="text-[11px] font-semibold leading-tight text-mint">
+              {biometricBusy ? "Verificando…" : "FaceID / Huella"}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setVisible(true)}
+            className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-electric/35 bg-[#151F38]/90 px-3 py-4 text-center transition-all hover:border-electric/70 hover:bg-[#1B2547]"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-electric/45 bg-electric/20 text-cloud">
+              <Wallet className="h-5 w-5 text-electric" />
+            </div>
+            <p className="text-[11px] font-semibold leading-tight text-cloud">
+              Conectar Wallet Solana
+            </p>
+          </button>
+        </div>
       </form>
 
       <div className="pt-4 text-center">

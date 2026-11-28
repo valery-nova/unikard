@@ -1,24 +1,35 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useConnection, useWallet } from "@solana/wallet-adapter-react";
+import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { motion } from "framer-motion";
 import {
   Bell,
   CheckCircle2,
+  Coins,
+  ExternalLink,
   Fingerprint,
   LogOut,
   Moon,
   Smartphone,
+  Stamp,
   Wallet,
 } from "lucide-react";
 import { GlassCard } from "@/components/glass-card";
+import { WalletButton } from "@/components/wallet-button";
 import { LoginScreen } from "@/components/screens/login-screen";
 import { useUnikardSession } from "@/lib/demo-context";
 import { MOCK_STUDENT } from "@/data/mockStudent";
+import { PROGRAM_ID, shortAddress } from "@/lib/config";
 import { cn } from "@/lib/utils";
 
 export default function PerfilPage() {
   const router = useRouter();
+  const { connection } = useConnection();
+  const { publicKey, connected } = useWallet();
   const {
     authenticated,
     logoutDemo,
@@ -31,8 +42,43 @@ export default function PerfilPage() {
     institutionalEmail,
   } = useUnikardSession();
 
+  const [solBalance, setSolBalance] = useState<number | null>(null);
+  const [airdropping, setAirdropping] = useState(false);
+  const [airdropMsg, setAirdropMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!connected || !publicKey) return;
+    let cancelled = false;
+    connection
+      .getBalance(publicKey)
+      .then((lamports) => {
+        if (!cancelled) setSolBalance(lamports / LAMPORTS_PER_SOL);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [connected, publicKey, connection]);
+
   if (!authenticated) {
     return <LoginScreen />;
+  }
+
+  async function requestAirdrop() {
+    if (!publicKey) return;
+    setAirdropping(true);
+    setAirdropMsg(null);
+    try {
+      const sig = await connection.requestAirdrop(publicKey, LAMPORTS_PER_SOL);
+      await connection.confirmTransaction(sig, "confirmed");
+      const lamports = await connection.getBalance(publicKey);
+      setSolBalance(lamports / LAMPORTS_PER_SOL);
+      setAirdropMsg("1 SOL recibido en Devnet.");
+    } catch {
+      setAirdropMsg("Faucet ocupado. Usa faucet.solana.com si falla.");
+    } finally {
+      setAirdropping(false);
+    }
   }
 
   const initials = MOCK_STUDENT.name
@@ -41,6 +87,9 @@ export default function PerfilPage() {
     .map((p) => p[0])
     .join("")
     .toUpperCase();
+
+  const walletDisplay =
+    connected && publicKey ? shortAddress(publicKey.toBase58(), 6) : "Modo Demo (Sin wallet)";
 
   return (
     <motion.div
@@ -51,7 +100,7 @@ export default function PerfilPage() {
     >
       <header>
         <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-mint">
-          Seguridad & Tema
+          Seguridad & Web3
         </p>
         <h1 className="text-xl font-bold text-cloud">Mi Perfil</h1>
       </header>
@@ -75,10 +124,83 @@ export default function PerfilPage() {
         </div>
       </GlassCard>
 
-      {/* Seguridad e Identidad Web3 */}
+      {/* Billetera Solana Real & Contrato */}
       <section className="space-y-2.5">
         <h3 className="text-xs font-bold uppercase tracking-wider text-cloud/55">
-          Seguridad e Identidad Web3
+          Billetera Solana & Contrato Devnet
+        </h3>
+
+        <GlassCard variant="mint" className="space-y-3 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mint/15 text-mint">
+                <Wallet className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-cloud">
+                  {connected ? "Wallet Conectada" : "Conecta tu Wallet real"}
+                </p>
+                <p className="truncate font-mono text-[11px] text-cloud/70">{walletDisplay}</p>
+              </div>
+            </div>
+            <span className="shrink-0 rounded-full border border-mint/50 bg-mint/15 px-2.5 py-1 text-[10px] font-bold text-mint">
+              Devnet
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <WalletButton />
+            {connected && publicKey && (
+              <button
+                type="button"
+                onClick={requestAirdrop}
+                disabled={airdropping}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-mint/40 bg-mint/15 px-3 py-2 text-xs font-semibold text-mint hover:bg-mint/25 disabled:opacity-50"
+              >
+                <Coins className="h-3.5 w-3.5" />
+                {airdropping ? "Enviando…" : "Airdrop 1 SOL"}
+              </button>
+            )}
+          </div>
+
+          {connected && solBalance !== null && (
+            <div className="flex items-center justify-between rounded-xl bg-midnight/60 px-3 py-2 text-xs">
+              <span className="text-cloud/60">Saldo Devnet</span>
+              <span className="font-mono font-bold text-mint">{solBalance.toFixed(4)} SOL</span>
+            </div>
+          )}
+
+          {airdropMsg && <p className="text-[11px] text-mint">{airdropMsg}</p>}
+
+          <div className="flex items-center justify-between border-t border-white/10 pt-2.5 text-[11px]">
+            <span className="text-cloud/55">Contrato Anchor:</span>
+            <a
+              href={`https://explorer.solana.com/address/${PROGRAM_ID}?cluster=devnet`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-mono text-mint hover:underline"
+            >
+              {shortAddress(PROGRAM_ID, 6)} <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
+        </GlassCard>
+
+        <Link
+          href="/app/emitir"
+          className="flex items-center justify-between rounded-2xl border border-electric/40 bg-electric/15 p-3.5 text-xs font-semibold text-cloud transition-colors hover:bg-electric/25"
+        >
+          <span className="flex items-center gap-2">
+            <Stamp className="h-4 w-4 text-mint" />
+            Panel del Emisor (Emitir / Revocar on-chain)
+          </span>
+          <span className="text-mint">Abrir →</span>
+        </Link>
+      </section>
+
+      {/* Seguridad & Preferencias */}
+      <section className="space-y-2.5">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-cloud/55">
+          Seguridad y Preferencias
         </h3>
 
         <GlassCard className="divide-y divide-white/10">
@@ -96,31 +218,6 @@ export default function PerfilPage() {
             checked={twoFactorEnabled}
             onToggle={() => setTwoFactorEnabled(!twoFactorEnabled)}
           />
-        </GlassCard>
-
-        <GlassCard variant="mint" className="flex items-center justify-between p-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-mint/15 text-mint">
-              <Wallet className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-cloud">Billetera Solana Conectada</p>
-              <p className="font-mono text-xs text-cloud/65">{MOCK_STUDENT.solana.walletShort}</p>
-            </div>
-          </div>
-          <span className="rounded-full border border-mint/50 bg-mint/15 px-2.5 py-1 text-[10px] font-bold text-mint">
-            {MOCK_STUDENT.solana.network}
-          </span>
-        </GlassCard>
-      </section>
-
-      {/* Preferencias */}
-      <section className="space-y-2.5">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-cloud/55">
-          Preferencias
-        </h3>
-
-        <GlassCard className="divide-y divide-white/10">
           <div className="flex items-center justify-between px-4 py-3.5">
             <div className="flex items-center gap-3">
               <Moon className="h-4 w-4 text-electric" />
@@ -133,7 +230,6 @@ export default function PerfilPage() {
               Activo
             </span>
           </div>
-
           <SwitchRow
             icon={Bell}
             title="Notificaciones de accesos"

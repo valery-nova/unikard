@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/status-badge";
 import { fetchCredentialsByIssuer, fetchInstitutions, fetchIssuerAuth } from "@/lib/data";
 import { useUnikardProgram } from "@/lib/solana/use-program";
-import { credentialPda, programId } from "@/lib/solana/program";
+import { credentialPda, programId, registryPda } from "@/lib/solana/program";
 import { credentialHashArray, credentialHashHex } from "@/lib/hash";
 import type { Credential, CredentialCore, Institution } from "@/lib/types";
 import { CREDENTIAL_TYPES } from "@/lib/types";
@@ -25,9 +25,11 @@ export default function EmitirPage() {
   const wallet = publicKey?.toBase58() ?? null;
   const ctx = useUnikardProgram();
   const [authorized, setAuthorized] = useState<boolean | null>(null);
+  const [onchainRole, setOnchainRole] = useState<"admin" | "issuer" | "none" | "uninit">("none");
+  const [newIssuerAddr, setNewIssuerAddr] = useState("");
   const [institutions, setInstitutions] = useState<Institution[]>([]);
   const [issued, setIssued] = useState<Credential[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedWallet, setLoadedWallet] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [lastTx, setLastTx] = useState<string | null>(null);
@@ -45,24 +47,72 @@ export default function EmitirPage() {
   });
 
   useEffect(() => {
-    if (!connected || !wallet) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
+    if (!connected || !wallet) return;
+    let cancelled = false;
     (async () => {
       const [auth, insts, creds] = await Promise.all([
         fetchIssuerAuth(wallet),
         fetchInstitutions(),
         fetchCredentialsByIssuer(wallet),
       ]);
+      if (cancelled) return;
       setAuthorized(auth.length > 0);
       setInstitutions(insts);
       setIssued(creds);
       if (insts.length > 0) setForm((f) => ({ ...f, institutionId: insts[0].id }));
-      setLoading(false);
+
+      if (ctx) {
+        try {
+          const [regPda] = registryPda();
+          const reg = await (ctx.program.account as Record<string, { fetch: (p: PublicKey) => Promise<{ admin: PublicKey; issuers: PublicKey[] }> }>).registry.fetch(regPda);
+          const isAdmin = reg.admin.toBase58() === wallet;
+          const isIssuer = reg.issuers.some((k) => k.toBase58() === wallet);
+          if (!cancelled) {
+            setOnchainRole(isAdmin ? "admin" : isIssuer ? "issuer" : "none");
+            if (isAdmin || isIssuer) setAuthorized(true);
+          }
+        } catch {
+          if (!cancelled) setOnchainRole("uninit");
+        }
+      }
+      if (!cancelled) setLoadedWallet(wallet);
     })();
-  }, [connected, wallet]);
+    return () => {
+      cancelled = true;
+    };
+  }, [connected, wallet, ctx]);
+
+  const loading = Boolean(connected && wallet) && loadedWallet !== wallet;
+
+  async function addIssuerOnchain() {
+    if (!ctx || !wallet || !newIssuerAddr.trim()) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const [regPda] = registryPda();
+      const methods = ctx.program.methods as unknown as {
+        addIssuer: (k: PublicKey) => {
+          accounts: (a: { registry: PublicKey; admin: PublicKey }) => {
+            rpc: () => Promise<string>;
+          };
+        };
+      };
+      const sig = await methods
+        .addIssuer(new PublicKey(newIssuerAddr.trim()))
+        .accounts({
+          registry: regPda,
+          admin: ctx.wallet.publicKey,
+        })
+        .rpc();
+      setLastTx(sig);
+      setMessage({ type: "ok", text: "Emisor autorizado on-chain en Solana Devnet." });
+      setNewIssuerAddr("");
+    } catch (e) {
+      setMessage({ type: "err", text: e instanceof Error ? e.message : "Error autorizando emisor" });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function set<K extends keyof typeof form>(key: K, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -221,6 +271,25 @@ export default function EmitirPage() {
         <p className="text-sm text-cloud/50">Emitir y revocar credenciales en Solana Devnet</p>
       </header>
 
+      {onchainRole === "admin" && (
+        <Card className="border-mint/35 bg-mint/10">
+          <CardContent className="space-y-2.5 p-4 text-xs">
+            <p className="font-semibold text-mint">Rol On-Chain: Admin del Registro</p>
+            <div className="flex gap-2">
+              <Input
+                value={newIssuerAddr}
+                onChange={(e) => setNewIssuerAddr(e.target.value)}
+                placeholder="Wallet a autorizar como emisor"
+                className="font-mono text-xs"
+              />
+              <Button size="sm" onClick={addIssuerOnchain} disabled={busy || !newIssuerAddr.trim()}>
+                Autorizar
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {!authorized && (
         <Card className="border-amber-500/40">
           <CardContent className="flex items-start gap-3 p-4 text-sm">
@@ -260,7 +329,18 @@ export default function EmitirPage() {
         <CardContent className="space-y-3 p-4">
           <h2 className="font-semibold">Emitir credencial</h2>
           <div className="space-y-1.5">
-            <Label>Wallet del estudiante</Label>
+            <div className="flex items-center justify-between">
+              <Label>Wallet del estudiante</Label>
+              {wallet && (
+                <button
+                  type="button"
+                  onClick={() => set("studentWallet", wallet)}
+                  className="text-[11px] font-semibold text-mint hover:underline"
+                >
+                  Usar mi wallet
+                </button>
+              )}
+            </div>
             <Input value={form.studentWallet} onChange={(e) => set("studentWallet", e.target.value)} placeholder="Dirección Solana del estudiante" className="font-mono text-xs" />
           </div>
           <div className="space-y-1.5">
