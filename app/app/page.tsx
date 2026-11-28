@@ -2,132 +2,266 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useWallet } from "@solana/wallet-adapter-react";
-import { WalletButton } from "@/components/wallet-button";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { motion } from "framer-motion";
+import {
+  Award,
+  BookOpen,
+  ChevronRight,
+  Clock,
+  Coffee,
+  Cpu,
+  CreditCard,
+  Dumbbell,
+  FlaskConical,
+  ScanLine,
+  Sparkles,
+} from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
+import { GlassCard } from "@/components/glass-card";
+import { LoginScreen } from "@/components/screens/login-screen";
+import { useUnikardSession } from "@/lib/demo-context";
+import { MOCK_STUDENT } from "@/data/mockStudent";
 import { fetchCredentialsByStudent, fetchProfile } from "@/lib/data";
+import { DEMO_WALLET } from "@/lib/demo-data";
 import type { Credential, Profile } from "@/lib/types";
-import { Award, ArrowRight, CreditCard, Gift } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export default function DashboardPage() {
-  const { publicKey, connected } = useWallet();
-  const wallet = publicKey?.toBase58() ?? null;
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [credentials, setCredentials] = useState<Credential[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { authenticated, activeWallet } = useUnikardSession();
+  const [heroSlide, setHeroSlide] = useState(0);
+  const [realProfile, setRealProfile] = useState<Profile | null>(null);
+  const [realCredentials, setRealCredentials] = useState<Credential[]>([]);
 
   useEffect(() => {
-    if (!connected || !wallet) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    Promise.all([fetchProfile(wallet), fetchCredentialsByStudent(wallet)])
-      .then(([p, c]) => {
-        setProfile(p);
-        setCredentials(c);
-      })
-      .finally(() => setLoading(false));
-  }, [connected, wallet]);
-
-  if (!connected) {
-    return (
-      <div className="flex flex-col items-center gap-4 py-16 text-center">
-        <CreditCard className="h-12 w-12 text-electric" />
-        <h1 className="text-2xl font-bold">Conecta tu wallet</h1>
-        <p className="text-cloud/60">Necesitas una wallet de Solana para ver tu UNIKARD.</p>
-        <WalletButton />
-      </div>
+    if (!authenticated || !activeWallet || activeWallet === DEMO_WALLET) return;
+    let cancelled = false;
+    Promise.all([fetchProfile(activeWallet), fetchCredentialsByStudent(activeWallet)]).then(
+      ([p, c]) => {
+        if (cancelled) return;
+        setRealProfile(p);
+        setRealCredentials(c);
+      }
     );
+    return () => {
+      cancelled = true;
+    };
+  }, [authenticated, activeWallet]);
+
+  if (!authenticated) {
+    return <LoginScreen />;
   }
 
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-24 w-full" />
-      </div>
-    );
-  }
+  const campusCard =
+    realCredentials.find((c) => c.type === "campus_id" && c.status === "active") ??
+    realCredentials[0] ??
+    null;
+  const studentName = campusCard?.student_name || realProfile?.display_name || MOCK_STUDENT.name;
+  const university = campusCard?.document?.institutionName || MOCK_STUDENT.university;
+  const major = campusCard?.major || MOCK_STUDENT.major;
+  const enrollmentId = campusCard?.enrollment_id || MOCK_STUDENT.enrollmentId;
 
-  const active = credentials.filter((c) => c.status === "active").length;
+  const firstName = studentName.split(" ")[0];
+  const initials = studentName
+    .split(" ")
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase();
 
   return (
-    <div className="space-y-5">
-      <header className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-cloud/50">Hola</p>
-          <h1 className="text-2xl font-bold">{profile?.display_name ?? "Estudiante demo"}</h1>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      className="space-y-5"
+    >
+      {/* Header */}
+      <header className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/app/perfil"
+            className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-mint/45 bg-gradient-to-br from-electric to-slate text-sm font-bold text-cloud shadow-[0_0_16px_rgba(103,87,245,0.35)]"
+          >
+            {initials}
+            <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-midnight bg-mint" />
+          </Link>
+          <div className="min-w-0">
+            <p className="truncate text-[11px] text-cloud/55">{university}</p>
+            <h1 className="text-lg font-bold leading-tight text-cloud">
+              ¡Hola, {firstName}!
+            </h1>
+          </div>
         </div>
-        <WalletButton />
+        <BrandLogo size="sm" />
       </header>
 
-      <Link href="/app/carnet">
-        <Card className="border-mint/40 bg-gradient-to-br from-electric/25 to-slate/40">
-          <CardContent className="flex items-center justify-between p-4">
-            <div>
-              <p className="text-xs uppercase tracking-wide text-mint">Tu carnet digital</p>
-              <p className="text-lg font-semibold">UNIKARD Campus ID</p>
+      {/* Hero Card Carousel */}
+      <section className="space-y-2.5">
+        <div className="relative overflow-hidden rounded-[26px] border border-white/15 bg-gradient-to-br from-[#232F54] via-[#17213B] to-[#11182B] p-5 shadow-[0_16px_40px_rgba(0,0,0,0.45)]">
+          <div className="holo-foil pointer-events-none absolute inset-0 opacity-40 mix-blend-screen" />
+
+          {heroSlide === 0 ? (
+            <div className="relative z-10 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-mint/45 bg-mint/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-mint">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-mint" />
+                  ESTADO: ACTIVO
+                </span>
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-cloud/75">
+                  <Cpu className="h-3.5 w-3.5 text-mint" />
+                  UK UNIKARD
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-xs text-cloud/60">{university}</p>
+                  <p className="text-lg font-bold text-cloud">{studentName}</p>
+                  <p className="text-xs text-mint">{major}</p>
+                </div>
+                <div className="h-8 w-11 shrink-0 rounded-md border border-cloud/30 bg-gradient-to-br from-cloud/30 via-mint/25 to-electric/30 p-1">
+                  <div className="h-full w-full rounded-[3px] border border-cloud/20" />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-white/10 pt-3 text-xs">
+                <span className="font-mono text-cloud/70">{enrollmentId}</span>
+                <Link
+                  href="/app/carnet"
+                  className="inline-flex items-center gap-1 font-semibold text-mint hover:underline"
+                >
+                  Ver Carnet 3D <ChevronRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
             </div>
-            <CreditCard className="h-8 w-8 text-mint" />
-          </CardContent>
-        </Card>
-      </Link>
+          ) : (
+            <div className="relative z-10 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-electric/50 bg-electric/25 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-cloud">
+                  <Sparkles className="h-3 w-3 text-mint" />
+                  PASE DE BECA
+                </span>
+                <span className="text-[11px] font-semibold text-mint">
+                  {MOCK_STUDENT.scholarship.status}
+                </span>
+              </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Card>
-          <CardContent className="p-4">
-            <Award className="mb-2 h-5 w-5 text-electric" />
-            <p className="text-2xl font-bold">{credentials.length}</p>
-            <p className="text-xs text-cloud/60">Credenciales ({active} activas)</p>
-          </CardContent>
-        </Card>
-        <Link href="/app/beneficios">
-          <Card className="h-full">
-            <CardContent className="p-4">
-              <Gift className="mb-2 h-5 w-5 text-mint" />
-              <p className="text-2xl font-bold">Beneficios</p>
-              <p className="text-xs text-cloud/60">Ver catálogo</p>
-            </CardContent>
-          </Card>
+              <div>
+                <p className="text-xs text-cloud/60">{MOCK_STUDENT.scholarship.name}</p>
+                <p className="text-lg font-bold text-cloud">
+                  {MOCK_STUDENT.scholarship.coverage}
+                </p>
+                <p className="text-xs text-cloud/70">
+                  {MOCK_STUDENT.certificates.length} registros verificados en Solana Devnet
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-white/10 pt-3 text-xs">
+                <span className="text-mint">{MOCK_STUDENT.benefits.length} comercios aliados</span>
+                <Link
+                  href="/app/credenciales?tab=becas"
+                  className="inline-flex items-center gap-1 font-semibold text-cloud hover:text-mint"
+                >
+                  Ver beneficios <ChevronRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Pagination Dots */}
+        <div className="flex items-center justify-center gap-2">
+          {[0, 1].map((idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setHeroSlide(idx)}
+              aria-label={idx === 0 ? "Ver Carnet" : "Ver Pase de Beca"}
+              className={cn(
+                "h-1.5 rounded-full transition-all",
+                heroSlide === idx ? "w-6 bg-mint" : "w-1.5 bg-cloud/25"
+              )}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* 3 Quick Access Tiles */}
+      <section className="grid grid-cols-3 gap-2.5">
+        <Link
+          href="/app/carnet"
+          className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-electric/60 bg-electric px-2 py-4 text-center text-cloud shadow-[0_10px_25px_rgba(103,87,245,0.4)] transition-transform active:scale-95"
+        >
+          <CreditCard className="h-6 w-6" />
+          <span className="text-xs font-semibold leading-tight">Mi Carnet</span>
         </Link>
-      </div>
 
-      <div className="space-y-2">
+        <Link
+          href="/verificar"
+          className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#283550]/50 px-2 py-4 text-center text-cloud backdrop-blur-md transition-colors hover:border-mint/50 active:scale-95"
+        >
+          <ScanLine className="h-6 w-6 text-mint" />
+          <span className="text-xs font-semibold leading-tight">Escanear QR</span>
+        </Link>
+
+        <Link
+          href="/app/credenciales"
+          className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#283550]/50 px-2 py-4 text-center text-cloud backdrop-blur-md transition-colors hover:border-mint/50 active:scale-95"
+        >
+          <Award className="h-6 w-6 text-mint" />
+          <span className="text-xs font-semibold leading-tight">Mis Credenciales</span>
+        </Link>
+      </section>
+
+      {/* Últimos Accesos */}
+      <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Logros recientes</h2>
-          <Link href="/app/credenciales" className="flex items-center gap-1 text-sm text-mint">
-            Ver todos <ArrowRight className="h-3.5 w-3.5" />
+          <h2 className="text-sm font-semibold tracking-wide text-cloud">Últimos Accesos</h2>
+          <Link href="/verificar" className="text-xs font-medium text-mint hover:underline">
+            Verificador →
           </Link>
         </div>
-        {credentials.length === 0 ? (
-          <Card>
-            <CardContent className="p-4 text-sm text-cloud/60">
-              Aún no tienes credenciales. Cuando un emisor autorizado te emita una, aparecerá aquí
-              con su prueba en Solana.
-            </CardContent>
-          </Card>
-        ) : (
-          credentials.slice(0, 3).map((c) => (
-            <Link key={c.id} href={`/app/credenciales/${c.credential_id}`}>
-              <Card className="transition-colors hover:border-electric/60">
-                <CardContent className="flex items-center justify-between p-3">
-                  <div>
-                    <p className="font-medium">{c.title}</p>
-                    <p className="text-xs text-cloud/50">
-                      {new Date(c.issued_at).toLocaleDateString("es")} · {c.status === "active" ? "Activa" : "Revocada"}
-                    </p>
+
+        <GlassCard className="divide-y divide-white/10 overflow-hidden">
+          {MOCK_STUDENT.recentAccesses.map((log) => {
+            const Icon =
+              log.category === "biblioteca"
+                ? BookOpen
+                : log.category === "gimnasio"
+                  ? Dumbbell
+                  : log.category === "cafeteria"
+                    ? Coffee
+                    : FlaskConical;
+
+            const isVerified = log.status === "Verificado";
+
+            return (
+              <div key={log.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-midnight/70 text-mint">
+                    <Icon className="h-4 w-4" />
                   </div>
-                  <ArrowRight className="h-4 w-4 text-cloud/40" />
-                </CardContent>
-              </Card>
-            </Link>
-          ))
-        )}
-      </div>
-    </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-cloud">{log.place}</p>
+                    <p className="text-[11px] text-cloud/55">{log.time}</p>
+                  </div>
+                </div>
+                <span
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
+                    isVerified
+                      ? "border-mint/45 bg-mint/15 text-mint"
+                      : "border-amber-400/45 bg-amber-500/15 text-amber-300"
+                  )}
+                >
+                  {!isVerified && <Clock className="h-3 w-3" />}
+                  {log.status}
+                </span>
+              </div>
+            );
+          })}
+        </GlassCard>
+      </section>
+    </motion.div>
   );
 }

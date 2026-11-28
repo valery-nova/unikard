@@ -1,0 +1,23 @@
+{
+  "name": "UNIKARD — Your identity. Always with you.",
+  "short_name": "UNIKARD",
+  "description": "Identidad universitaria verificable en Solana Devnet. Tu carnet digital, logros y beneficios.",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#10182B",
+  "theme_color": "#10182B",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/unikard-logo.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

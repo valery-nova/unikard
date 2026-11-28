@@ -1,67 +1,76 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { WalletButton } from "@/components/wallet-button";
-import { BadgeCheck, QrCode, GraduationCap, Gift, ShieldCheck } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
+import { GlassCard } from "@/components/glass-card";
+import { QrCode, GraduationCap, Gift, ShieldCheck, ScanLine, ArrowRight } from "lucide-react";
 
 export default function LandingPage() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pb-10">
       <header className="flex items-center justify-between py-5">
-        <span className="text-xl font-bold tracking-tight">
-          UNI<span className="text-mint">KARD</span>
-        </span>
+        <BrandLogo size="md" />
         <WalletButton />
       </header>
 
-      <section className="flex flex-1 flex-col justify-center gap-6 py-8">
+      <section className="flex flex-1 flex-col justify-center gap-6 py-6">
         <div className="space-y-3">
-          <BadgeCheck className="h-10 w-10 text-mint" />
-          <h1 className="text-4xl font-bold leading-tight">
-            Tu identidad universitaria.
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-mint/40 bg-mint/10 px-3 py-1 text-[11px] font-semibold text-mint">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Solana Devnet + Supabase
+          </span>
+          <h1 className="text-4xl font-bold leading-tight text-cloud">
+            Your identity.
             <br />
-            Tus logros. Tus beneficios.
+            <span className="bg-gradient-to-r from-electric via-mint to-cloud bg-clip-text text-transparent">
+              Always with you.
+            </span>
           </h1>
-          <p className="text-cloud/70">
-            UNIKARD convierte tus credenciales en pruebas verificables en Solana. Emite,
-            comparte y verifica sin intermediarios.
+          <p className="text-sm leading-relaxed text-cloud/70">
+            UNIKARD convierte tu carnet estudiantil, becas y logros académicos en credenciales
+            verificables al instante con QR dinámico y prueba criptográfica en Solana.
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-3 text-center">
+        <div className="grid grid-cols-3 gap-2.5 text-center">
           {[
-            { icon: GraduationCap, label: "Carnet digital" },
-            { icon: QrCode, label: "QR verificable" },
-            { icon: Gift, label: "Beneficios" },
+            { icon: GraduationCap, label: "Carnet Holo" },
+            { icon: QrCode, label: "QR Dinámico" },
+            { icon: Gift, label: "Descuentos" },
           ].map(({ icon: Icon, label }) => (
-            <div key={label} className="rounded-2xl border border-slate/60 bg-slate/30 p-3">
-              <Icon className="mx-auto mb-1 h-5 w-5 text-electric" />
-              <p className="text-xs text-cloud/80">{label}</p>
-            </div>
+            <GlassCard key={label} className="p-3.5">
+              <Icon className="mx-auto mb-1.5 h-5 w-5 text-mint" />
+              <p className="text-xs font-medium text-cloud/85">{label}</p>
+            </GlassCard>
           ))}
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <Link
             href="/app"
-            className="inline-flex h-12 w-full items-center justify-center rounded-lg bg-primary text-base font-medium text-primary-foreground transition-colors hover:bg-primary/80"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-electric text-sm font-semibold text-cloud shadow-[0_10px_28px_rgba(103,87,245,0.4)] transition-colors hover:bg-electric/90"
           >
-            Entrar a mi UNIKARD
+            Entrar a mi UNIKARD <ArrowRight className="h-4 w-4" />
           </Link>
-          <Link
-            href="/app/emitir"
-            className="inline-flex h-12 w-full items-center justify-center rounded-lg bg-secondary text-base font-medium text-secondary-foreground transition-colors hover:bg-secondary/80"
-          >
-            Panel del emisor
-          </Link>
-          <p className="flex items-center justify-center gap-1.5 text-xs text-cloud/50">
-            <ShieldCheck className="h-3.5 w-3.5 text-mint" />
-            Red de demostración: Solana Devnet
-          </p>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <Link
+              href="/verificar"
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-mint/40 bg-mint/10 text-xs font-semibold text-mint transition-colors hover:bg-mint/20"
+            >
+              <ScanLine className="h-4 w-4" /> Vista Verificador
+            </Link>
+            <Link
+              href="/app/emitir"
+              className="inline-flex h-11 items-center justify-center rounded-xl border border-cloud/15 bg-slate/45 text-xs font-semibold text-cloud transition-colors hover:bg-slate/65"
+            >
+              Panel del emisor
+            </Link>
+          </div>
         </div>
       </section>
 
-      <footer className="text-center text-xs text-cloud/40">
-        Hackathon Dev3pack · Demo con datos de demostración
+      <footer className="text-center text-[11px] text-cloud/45">
+        UK UNIKARD · Identidad universitaria verificable en Solana Devnet
       </footer>
     </main>
   );

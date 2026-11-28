@@ -1,117 +1,131 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useWallet } from "@solana/wallet-adapter-react";
-import { WalletButton } from "@/components/wallet-button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { QrCodeImage } from "@/components/qr-code";
-import { StatusBadge, type VerifyState } from "@/components/status-badge";
-import { fetchOnchainState } from "@/lib/verify-client";
-import type { Credential, Profile } from "@/lib/types";
+import Link from "next/link";
+import { ArrowLeft, Award, GraduationCap, Tag, User } from "lucide-react";
+import { motion } from "framer-motion";
+import { HolographicStudentCard } from "@/components/holographic-student-card";
+import { LoginScreen } from "@/components/screens/login-screen";
+import { useUnikardSession } from "@/lib/demo-context";
+import { MOCK_STUDENT } from "@/data/mockStudent";
 import { fetchCredentialsByStudent, fetchProfile } from "@/lib/data";
-import { CreditCard } from "lucide-react";
+import { fetchOnchainState } from "@/lib/verify-client";
+import { DEMO_WALLET } from "@/lib/demo-data";
+import type { Credential, Profile } from "@/lib/types";
+import type { VerifyState } from "@/components/status-badge";
 
 export default function CarnetPage() {
-  const { publicKey, connected } = useWallet();
-  const wallet = publicKey?.toBase58() ?? null;
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [credential, setCredential] = useState<Credential | null>(null);
-  const [state, setState] = useState<VerifyState>("loading");
-  const [loading, setLoading] = useState(true);
+  const { authenticated, activeWallet } = useUnikardSession();
+  const [realProfile, setRealProfile] = useState<Profile | null>(null);
+  const [realCredential, setRealCredential] = useState<Credential | null>(null);
+  const [onchainState, setOnchainState] = useState<VerifyState>("valid");
 
   useEffect(() => {
-    if (!connected || !wallet) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
+    if (!authenticated || !activeWallet || activeWallet === DEMO_WALLET) return;
+    let cancelled = false;
     (async () => {
-      const [p, creds] = await Promise.all([fetchProfile(wallet), fetchCredentialsByStudent(wallet)]);
-      setProfile(p);
-      const campus = creds.find((c) => c.type === "campus_id" && c.status === "active") ?? creds[0] ?? null;
-      setCredential(campus);
+      const [p, creds] = await Promise.all([
+        fetchProfile(activeWallet),
+        fetchCredentialsByStudent(activeWallet),
+      ]);
+      if (cancelled) return;
+      setRealProfile(p);
+      const campus =
+        creds.find((c) => c.type === "campus_id" && c.status === "active") ?? creds[0] ?? null;
+      setRealCredential(campus);
       if (campus) {
         const s = await fetchOnchainState(campus);
-        setState(s);
-      } else {
-        setState("notfound");
+        if (!cancelled) setOnchainState(s);
       }
-      setLoading(false);
     })();
-  }, [connected, wallet]);
+    return () => {
+      cancelled = true;
+    };
+  }, [authenticated, activeWallet]);
 
-  if (!connected) {
-    return (
-      <div className="flex flex-col items-center gap-4 py-16 text-center">
-        <CreditCard className="h-12 w-12 text-electric" />
-        <h1 className="text-2xl font-bold">Conecta tu wallet</h1>
-        <WalletButton />
-      </div>
-    );
+  if (!authenticated) {
+    return <LoginScreen />;
   }
 
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-8 w-40" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
+  const quickActions = [
+    { href: "/app/perfil", label: "Perfil", icon: User },
+    { href: "/app/credenciales", label: "Certificados", icon: GraduationCap },
+    { href: "/app/credenciales?tab=becas", label: "Beca", icon: Award },
+    { href: "/app/credenciales?tab=becas", label: "Descuentos", icon: Tag },
+  ];
 
-  const name = credential?.student_name || profile?.display_name || "Estudiante demo";
-  const university = credential?.document?.institutionName ?? "Universidad Demo";
-  const major = credential?.major || "Carrera de demostración";
-  const enrollment = credential?.enrollment_id || "Matrícula demo-2026";
-  const verifyUrl = credential
-    ? `${typeof window !== "undefined" ? window.location.origin : ""}/verificar/${credential.credential_id}`
-    : "";
+  const cardData = realCredential
+    ? {
+        credentialId: realCredential.credential_id,
+        studentName: realCredential.student_name || realProfile?.display_name || MOCK_STUDENT.name,
+        avatarUrl: realProfile?.avatar_url,
+        university: realCredential.document?.institutionName || MOCK_STUDENT.university,
+        major: realCredential.major || MOCK_STUDENT.major,
+        enrollmentId: realCredential.enrollment_id || MOCK_STUDENT.enrollmentId,
+        validity: `${new Date(realCredential.issued_at).toLocaleDateString("es")} — ${new Date(
+          realCredential.expires_at
+        ).toLocaleDateString("es")}`,
+        scholarshipStatus: `${MOCK_STUDENT.scholarship.name} · ${MOCK_STUDENT.scholarship.status}`,
+        contentHash: realCredential.content_hash,
+        pda: realCredential.pda,
+        txSignature: realCredential.tx_signature,
+        verifyState: onchainState,
+      }
+    : {
+        credentialId: MOCK_STUDENT.certificates[0].id,
+        studentName: MOCK_STUDENT.name,
+        university: MOCK_STUDENT.university,
+        major: MOCK_STUDENT.major,
+        enrollmentId: MOCK_STUDENT.enrollmentId,
+        validity: MOCK_STUDENT.validity,
+        scholarshipStatus: `${MOCK_STUDENT.scholarship.name} · ${MOCK_STUDENT.scholarship.status}`,
+        contentHash: MOCK_STUDENT.solana.txHash,
+        pda: MOCK_STUDENT.solana.walletFull,
+        txSignature: MOCK_STUDENT.solana.txSignature,
+        verifyState: "valid" as const,
+      };
 
   return (
-    <div className="space-y-5">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Campus ID</h1>
-        <StatusBadge state={state} />
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      className="space-y-5"
+    >
+      <header className="flex items-center gap-3">
+        <Link
+          href="/app"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-[#283550]/50 text-cloud hover:border-mint/50"
+          aria-label="Volver al inicio"
+        >
+          <ArrowLeft className="h-4 w-4" />
+        </Link>
+        <h1 className="text-lg font-bold text-cloud">Mi Carnet Digital</h1>
       </header>
 
-      <Card className="overflow-hidden border-electric/40">
-        <div className="bg-gradient-to-br from-electric/30 to-slate/50 p-5">
-          <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-electric text-2xl font-bold text-white">
-              {name.slice(0, 1).toUpperCase()}
-            </div>
-            <div>
-              <p className="text-xl font-bold">{name}</p>
-              <p className="text-sm text-cloud/70">{university}</p>
-              <p className="text-sm text-cloud/70">{major}</p>
-            </div>
-          </div>
+      <HolographicStudentCard data={cardData} />
+
+      <div className="space-y-2.5 pt-1">
+        <p className="text-xs font-semibold uppercase tracking-wider text-cloud/55">
+          Accesos rápidos
+        </p>
+        <div className="flex items-center justify-between">
+          {quickActions.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={label}
+              href={href}
+              className="group flex flex-col items-center gap-1.5 text-center"
+            >
+              <div className="flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-[#283550]/55 text-mint transition-all group-hover:border-mint/50 group-hover:bg-mint/15">
+                <Icon className="h-5 w-5" />
+              </div>
+              <span className="text-[11px] font-medium text-cloud/70 group-hover:text-cloud">
+                {label}
+              </span>
+            </Link>
+          ))}
         </div>
-        <CardContent className="space-y-4 p-5">
-          <div className="flex justify-between text-sm">
-            <span className="text-cloud/50">Matrícula</span>
-            <span className="font-mono">{enrollment}</span>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-cloud/50">Estado</span>
-            <span className="text-mint">{state === "valid" ? "Válida en Solana" : state === "revoked" ? "Revocada" : "Verificando"}</span>
-          </div>
-          {credential ? (
-            <div className="flex flex-col items-center gap-2 pt-2">
-              <QrCodeImage value={verifyUrl} size={200} />
-              <p className="text-center text-xs text-cloud/50">
-                Escanea para verificar esta credencial en Solana Devnet
-              </p>
-            </div>
-          ) : (
-            <p className="rounded-lg bg-slate/40 p-3 text-sm text-cloud/70">
-              No tienes un carnet universitario emitido todavía. Un emisor autorizado puede
-              crearlo desde el panel del emisor.
-            </p>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+      </div>
+    </motion.div>
   );
 }

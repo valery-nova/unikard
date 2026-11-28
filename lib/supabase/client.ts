@@ -5,6 +5,10 @@ const globalForSupabase = globalThis as unknown as {
   supabaseBrowser?: SupabaseClient;
 };
 
+export function hasSupabaseEnv(): boolean {
+  return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+}
+
 export function createBrowserClient(): SupabaseClient {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     throw new Error(

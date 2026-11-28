@@ -59,10 +59,10 @@
 :root {
   --background: #10182b;
   --foreground: #f4f5fa;
-  --card: #f4f5fa;
-  --card-foreground: #283550;
-  --popover: #f4f5fa;
-  --popover-foreground: #283550;
+  --card: #19243b;
+  --card-foreground: #f4f5fa;
+  --popover: #19243b;
+  --popover-foreground: #f4f5fa;
   --primary: #6757f5;
   --primary-foreground: #f4f5fa;
   --secondary: #283550;
@@ -94,10 +94,10 @@
 .dark {
   --background: #10182b;
   --foreground: #f4f5fa;
-  --card: #f4f5fa;
-  --card-foreground: #283550;
-  --popover: #f4f5fa;
-  --popover-foreground: #283550;
+  --card: #19243b;
+  --card-foreground: #f4f5fa;
+  --popover: #19243b;
+  --popover-foreground: #f4f5fa;
   --primary: #6757f5;
   --primary-foreground: #f4f5fa;
   --secondary: #283550;
@@ -130,9 +130,80 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground selection:bg-electric/40 selection:text-cloud;
   }
   html {
     @apply font-sans;
   }
+}
+
+@keyframes holo-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes pulse-mint {
+  0%, 100% {
+    box-shadow: 0 0 18px rgba(54, 217, 207, 0.35), 0 0 4px rgba(54, 217, 207, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 28px rgba(54, 217, 207, 0.6), 0 0 10px rgba(103, 87, 245, 0.35);
+  }
+}
+
+@keyframes scan-line {
+  0% {
+    transform: translateY(0%);
+  }
+  50% {
+    transform: translateY(100%);
+  }
+  100% {
+    transform: translateY(0%);
+  }
+}
+
+.perspective-1000 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+.holo-foil {
+  background: linear-gradient(
+    125deg,
+    rgba(103, 87, 245, 0.28) 0%,
+    rgba(54, 217, 207, 0.22) 25%,
+    rgba(244, 245, 250, 0.14) 48%,
+    rgba(103, 87, 245, 0.28) 72%,
+    rgba(54, 217, 207, 0.25) 100%
+  );
+  background-size: 240% 240%;
+  animation: holo-shimmer 7s ease-in-out infinite;
+}
+
+.mint-glow {
+  animation: pulse-mint 3s ease-in-out infinite;
+}
+
+.scan-beam {
+  animation: scan-line 2.4s ease-in-out infinite;
 }
