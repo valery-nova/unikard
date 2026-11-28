@@ -5,10 +5,10 @@ seeds = false
 skip-lint = false
 
 [programs.localnet]
-proofpass_registry = "HiQU2aecj76H3DwuZgKda3A8bFwkcdxGXcVogRsUnhwV"
+proofpass_registry = "8GCPAAy96d9F11FMhdg5pmj2PnzkQjrA39XPmg2BiLC6"
 
 [programs.devnet]
-proofpass_registry = "HiQU2aecj76H3DwuZgKda3A8bFwkcdxGXcVogRsUnhwV"
+proofpass_registry = "8GCPAAy96d9F11FMhdg5pmj2PnzkQjrA39XPmg2BiLC6"
 
 [registry]
 url = "https://github.com/anza-xyz/agave"
@@ -18,4 +18,4 @@ cluster = "Localnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]
-test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts"
+test = "TS_NODE_PROJECT=tests/tsconfig.json npx mocha --require ts-node/register -t 1000000 tests/**/*.ts"

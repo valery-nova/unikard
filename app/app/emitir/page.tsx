@@ -79,7 +79,8 @@ export default function EmitirPage() {
       if (!form.studentWallet) throw new Error("Ingresa la wallet del estudiante.");
       if (!form.title.trim()) throw new Error("Ingresa un título para la credencial.");
 
-      const credentialId = crypto.randomUUID();
+      // 32 chars máx: límite de seed PDA en Solana
+      const credentialId = crypto.randomUUID().replace(/-/g, "");
       const document: CredentialCore = {
         student: form.studentWallet,
         type: form.type,

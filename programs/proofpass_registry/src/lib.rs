@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-declare_id!("HiQU2aecj76H3DwuZgKda3A8bFwkcdxGXcVogRsUnhwV");
+declare_id!("8GCPAAy96d9F11FMhdg5pmj2PnzkQjrA39XPmg2BiLC6");
 
 pub const MAX_ISSUERS: usize = 20;
 pub const MAX_CREDENTIAL_ID_LEN: usize = 64;
@@ -54,6 +54,10 @@ pub mod proofpass_registry {
         );
         let now = Clock::get()?.unix_timestamp;
         require!(expires_at > now, ProofpassError::InvalidExpiration);
+        require!(
+            credential_hash != [0u8; 32],
+            ProofpassError::EmptyCredentialHash
+        );
         require!(
             ctx.accounts.registry.issuers.contains(&ctx.accounts.issuer.key()),
             ProofpassError::UnauthorizedIssuer
@@ -190,6 +194,8 @@ pub enum ProofpassError {
     AlreadyRevoked,
     #[msg("Expiration must be in the future")]
     InvalidExpiration,
+    #[msg("Credential hash cannot be all zeros")]
+    EmptyCredentialHash,
     #[msg("Invalid credential id")]
     InvalidCredentialId,
     #[msg("Issuer does not match the credential")]

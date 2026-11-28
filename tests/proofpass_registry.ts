@@ -2,7 +2,7 @@ import * as anchor from "@coral-xyz/anchor";
 import { Program } from "@coral-xyz/anchor";
 import { PublicKey, SystemProgram, Keypair } from "@solana/web3.js";
 import * as chai from "chai";
-import * as chaiAsPromised from "chai-as-promised";
+import chaiAsPromised from "chai-as-promised";
 
 chai.use(chaiAsPromised);
 const expect = chai.expect;
@@ -38,19 +38,19 @@ describe("proofpass_registry", () => {
   });
 
   it("inicializa el registro con admin", async () => {
-    await program.methods
+    await (program.methods as any)
       .initializeRegistry()
       .accounts({ registry: registryPda, admin: admin.publicKey, systemProgram: SystemProgram.programId })
       .signers([admin])
       .rpc();
-    const reg = await program.account.registry.fetch(registryPda);
+    const reg = await (program.account as any).registry.fetch(registryPda);
     expect(reg.admin.toBase58()).to.equal(admin.publicKey.toBase58());
     expect(reg.issuers.length).to.equal(0);
   });
 
   it("rechaza inicializar dos veces", async () => {
     await expect(
-      program.methods
+      (program.methods as any)
         .initializeRegistry()
         .accounts({ registry: registryPda, admin: admin.publicKey, systemProgram: SystemProgram.programId })
         .signers([admin])
@@ -60,18 +60,18 @@ describe("proofpass_registry", () => {
 
   it("solo el admin agrega emisores", async () => {
     await expect(
-      program.methods
+      (program.methods as any)
         .addIssuer(issuer.publicKey)
         .accounts({ registry: registryPda, admin: other.publicKey })
         .signers([other])
         .rpc()
     ).to.be.rejected;
-    await program.methods
+    await (program.methods as any)
       .addIssuer(issuer.publicKey)
       .accounts({ registry: registryPda, admin: admin.publicKey })
       .signers([admin])
       .rpc();
-    const reg = await program.account.registry.fetch(registryPda);
+    const reg = await (program.account as any).registry.fetch(registryPda);
     expect(reg.issuers.map((p) => p.toBase58())).to.include(issuer.publicKey.toBase58());
   });
 
@@ -81,7 +81,7 @@ describe("proofpass_registry", () => {
       program.programId
     )[0];
     await expect(
-      program.methods
+      (program.methods as any)
         .issueCredential("x", student.publicKey, credentialHash, expiresAt)
         .accounts({
           registry: registryPda,
@@ -95,7 +95,7 @@ describe("proofpass_registry", () => {
   });
 
   it("emite una credencial con hash y expiración", async () => {
-    await program.methods
+    await (program.methods as any)
       .issueCredential(credentialId, student.publicKey, credentialHash, expiresAt)
       .accounts({
         registry: registryPda,
@@ -105,16 +105,16 @@ describe("proofpass_registry", () => {
       })
       .signers([issuer])
       .rpc();
-    const cred = await program.account.credential.fetch(credentialPda);
+    const cred = await (program.account as any).credential.fetch(credentialPda);
     expect(cred.student.toBase58()).to.equal(student.publicKey.toBase58());
     expect(cred.credentialHash).to.deep.equal(credentialHash);
     expect(cred.revoked).to.equal(false);
     expect(cred.expiresAt.toNumber()).to.equal(expiresAt.toNumber());
   });
 
-  it("rechaza duplicados y hashes vacíos", async () => {
+  it("rechaza credenciales duplicadas", async () => {
     await expect(
-      program.methods
+      (program.methods as any)
         .issueCredential(credentialId, student.publicKey, credentialHash, expiresAt)
         .accounts({
           registry: registryPda,
@@ -125,14 +125,16 @@ describe("proofpass_registry", () => {
         .signers([issuer])
         .rpc()
     ).to.be.rejected;
+  });
 
+  it("rechaza hashes vacíos", async () => {
     const emptyHash = Array.from({ length: 32 }, () => 0);
     const [pda2] = PublicKey.findProgramAddressSync(
       [Buffer.from("credential"), issuer.publicKey.toBuffer(), Buffer.from("cred-empty")],
       program.programId
     );
     await expect(
-      program.methods
+      (program.methods as any)
         .issueCredential("cred-empty", student.publicKey, emptyHash, expiresAt)
         .accounts({
           registry: registryPda,
@@ -147,7 +149,7 @@ describe("proofpass_registry", () => {
 
   it("solo issuer o admin pueden revocar", async () => {
     await expect(
-      program.methods
+      (program.methods as any)
         .revokeCredential(credentialId)
         .accounts({
           registry: registryPda,
@@ -159,7 +161,7 @@ describe("proofpass_registry", () => {
         .rpc()
     ).to.be.rejected;
 
-    await program.methods
+    await (program.methods as any)
       .revokeCredential(credentialId)
       .accounts({
         registry: registryPda,
@@ -169,13 +171,13 @@ describe("proofpass_registry", () => {
       })
       .signers([issuer])
       .rpc();
-    const cred = await program.account.credential.fetch(credentialPda);
+    const cred = await (program.account as any).credential.fetch(credentialPda);
     expect(cred.revoked).to.equal(true);
   });
 
   it("no se puede revocar dos veces", async () => {
     await expect(
-      program.methods
+      (program.methods as any)
         .revokeCredential(credentialId)
         .accounts({
           registry: registryPda,
@@ -195,7 +197,7 @@ describe("proofpass_registry", () => {
       [Buffer.from("credential"), issuer.publicKey.toBuffer(), Buffer.from(id2)],
       program.programId
     );
-    await program.methods
+    await (program.methods as any)
       .issueCredential(id2, student.publicKey, hash2, expiresAt)
       .accounts({
         registry: registryPda,
@@ -205,7 +207,7 @@ describe("proofpass_registry", () => {
       })
       .signers([issuer])
       .rpc();
-    await program.methods
+    await (program.methods as any)
       .revokeCredential(id2)
       .accounts({
         registry: registryPda,
@@ -215,23 +217,23 @@ describe("proofpass_registry", () => {
       })
       .signers([admin])
       .rpc();
-    const cred = await program.account.credential.fetch(pda2);
+    const cred = await (program.account as any).credential.fetch(pda2);
     expect(cred.revoked).to.equal(true);
   });
 
   it("remove_issuer funciona y bloquea nuevas emisiones", async () => {
     const temp = Keypair.generate();
-    await program.methods
+    await (program.methods as any)
       .addIssuer(temp.publicKey)
       .accounts({ registry: registryPda, admin: admin.publicKey })
       .signers([admin])
       .rpc();
-    await program.methods
+    await (program.methods as any)
       .removeIssuer(temp.publicKey)
       .accounts({ registry: registryPda, admin: admin.publicKey })
       .signers([admin])
       .rpc();
-    const reg = await program.account.registry.fetch(registryPda);
+    const reg = await (program.account as any).registry.fetch(registryPda);
     expect(reg.issuers.map((p) => p.toBase58())).to.not.include(temp.publicKey.toBase58());
   });
 
@@ -242,7 +244,7 @@ describe("proofpass_registry", () => {
       program.programId
     );
     await expect(
-      program.methods
+      (program.methods as any)
         .issueCredential("cred-past", student.publicKey, credentialHash, past)
         .accounts({
           registry: registryPda,

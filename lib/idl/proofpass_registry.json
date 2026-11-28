@@ -1,5 +1,5 @@
 {
-  "address": "HiQU2aecj76H3DwuZgKda3A8bFwkcdxGXcVogRsUnhwV",
+  "address": "8GCPAAy96d9F11FMhdg5pmj2PnzkQjrA39XPmg2BiLC6",
   "metadata": {
     "name": "proofpass_registry",
     "version": "0.1.0",
@@ -383,11 +383,16 @@
     },
     {
       "code": 6008,
+      "name": "EmptyCredentialHash",
+      "msg": "Credential hash cannot be all zeros"
+    },
+    {
+      "code": 6009,
       "name": "InvalidCredentialId",
       "msg": "Invalid credential id"
     },
     {
-      "code": 6009,
+      "code": 6010,
       "name": "IssuerMismatch",
       "msg": "Issuer does not match the credential"
     }
