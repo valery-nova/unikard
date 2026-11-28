@@ -5,7 +5,7 @@
  * IDL can be found at `target/idl/proofpass_registry.json`.
  */
 export type ProofpassRegistry = {
-  "address": "HiQU2aecj76H3DwuZgKda3A8bFwkcdxGXcVogRsUnhwV",
+  "address": "8GCPAAy96d9F11FMhdg5pmj2PnzkQjrA39XPmg2BiLC6",
   "metadata": {
     "name": "proofpassRegistry",
     "version": "0.1.0",

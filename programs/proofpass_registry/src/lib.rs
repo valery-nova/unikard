@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-declare_id!("HiQU2aecj76H3DwuZgKda3A8bFwkcdxGXcVogRsUnhwV");
+declare_id!("8GCPAAy96d9F11FMhdg5pmj2PnzkQjrA39XPmg2BiLC6");
 
 pub const MAX_ISSUERS: usize = 20;
 pub const MAX_CREDENTIAL_ID_LEN: usize = 64;
