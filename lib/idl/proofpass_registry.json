@@ -383,11 +383,16 @@
     },
     {
       "code": 6008,
+      "name": "EmptyCredentialHash",
+      "msg": "Credential hash cannot be all zeros"
+    },
+    {
+      "code": 6009,
       "name": "InvalidCredentialId",
       "msg": "Invalid credential id"
     },
     {
-      "code": 6009,
+      "code": 6010,
       "name": "IssuerMismatch",
       "msg": "Issuer does not match the credential"
     }

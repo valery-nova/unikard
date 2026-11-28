@@ -55,6 +55,10 @@ pub mod proofpass_registry {
         let now = Clock::get()?.unix_timestamp;
         require!(expires_at > now, ProofpassError::InvalidExpiration);
         require!(
+            credential_hash != [0u8; 32],
+            ProofpassError::EmptyCredentialHash
+        );
+        require!(
             ctx.accounts.registry.issuers.contains(&ctx.accounts.issuer.key()),
             ProofpassError::UnauthorizedIssuer
         );
@@ -190,6 +194,8 @@ pub enum ProofpassError {
     AlreadyRevoked,
     #[msg("Expiration must be in the future")]
     InvalidExpiration,
+    #[msg("Credential hash cannot be all zeros")]
+    EmptyCredentialHash,
     #[msg("Invalid credential id")]
     InvalidCredentialId,
     #[msg("Issuer does not match the credential")]
