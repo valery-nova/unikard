@@ -1,6 +1,6 @@
 "use client";
 
-import { use } from "react";
+import { Suspense, use } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletButton } from "@/components/wallet-button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,6 +14,18 @@ import { useEffect, useState } from "react";
 import { ExternalLink, ShieldCheck } from "lucide-react";
 
 export default function CredencialDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+      <CredencialDetail params={params} />
+    </Suspense>
+  );
+}
+
+function CredencialDetail({
   params,
 }: {
   params: Promise<{ id: string }>;

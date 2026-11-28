@@ -1,6 +1,6 @@
 "use client";
 
-import { use } from "react";
+import { Suspense, use } from "react";
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,6 +21,21 @@ const STATE_TEXT: Record<VerifyState, { title: string; desc: string }> = {
 };
 
 export default function VerificarPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-10">
+          <Skeleton className="h-10 w-56" />
+          <Skeleton className="mt-4 h-48 w-full" />
+        </main>
+      }
+    >
+      <VerificarContent params={params} />
+    </Suspense>
+  );
+}
+
+function VerificarContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [credential, setCredential] = useState<Credential | null>(null);
   const [state, setState] = useState<VerifyState>("loading");
