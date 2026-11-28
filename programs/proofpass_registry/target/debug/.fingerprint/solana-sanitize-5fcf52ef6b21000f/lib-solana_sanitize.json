@@ -1,0 +1,1 @@
+{"rustc":11835527281324007204,"features":"[]","declared_features":"[]","target":14222679030826188001,"profile":11926785003450549200,"path":17161502374646782635,"deps":[],"local":[{"CheckDepInfo":{"dep_info":"debug/.fingerprint/solana-sanitize-5fcf52ef6b21000f/dep-lib-solana_sanitize","checksum":false}}],"rustflags":["-A","warnings"],"config":9396254390672932401,"compile_kind":0}

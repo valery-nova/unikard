@@ -1,0 +1,21 @@
+[toolchain]
+
+[features]
+seeds = false
+skip-lint = false
+
+[programs.localnet]
+proofpass_registry = "HiQU2aecj76H3DwuZgKda3A8bFwkcdxGXcVogRsUnhwV"
+
+[programs.devnet]
+proofpass_registry = "HiQU2aecj76H3DwuZgKda3A8bFwkcdxGXcVogRsUnhwV"
+
+[registry]
+url = "https://github.com/anza-xyz/agave"
+
+[provider]
+cluster = "Localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts"
