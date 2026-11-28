@@ -3,6 +3,8 @@
 Identidad universitaria verificable: carnet digital, credenciales de logros y beneficios, con pruebas criptográficas en **Solana Devnet** y contenido off-chain en **Supabase**.
 
 > Demo del hackathon Dev3pack. Red de demostración: **Solana Devnet** (sin valor). Los datos de personas e instituciones son de demostración.
+>
+> **App desplegada:** https://unikard.vercel.app
 
 ## Qué hace
 
@@ -39,7 +41,7 @@ Validaciones: autoridad del registro, pertenencia a la lista de emisores, seeds 
 `tests/proofpass_registry.ts` cubre: inicialización única, control de admin, autorización de emisores, rechazo de emisión por no-emisor, emisión con hash/expiración, duplicados, hash vacío, revocación solo por issuer/admin, doble revocación, revocación por admin y remoción de emisores.
 
 ```bash
-anchor test   # levanta solana-test-validator y corre mocha/chai
+anchor test   # levanta solana-test-validator y corre mocha/chai (12 pruebas, todas en verde)
 ```
 
 ## Transacciones de ejemplo (Devnet)
@@ -50,6 +52,7 @@ anchor test   # levanta solana-test-validator y corre mocha/chai
 | `initialize_registry` | `5zDQPmsgr7BMR4Lp9pvNvjgUgTG9uGCActcKyyhnkDwgTaPqc5YrdJtyDYzszFbKuqyGrEvVHeLhWZUd5Vdgpodf` |
 | `add_issuer` | `4yMVWuKp5yN5JvmFTGNWmDoTnW9hGpr6GRvF21GNxzAaBcHfRfypW833fe6bTDAMsyhfoADub9U1tva3UK65Adn4` |
 | **`issue_credential` (ejemplo)** | `2S5AQzuu7uQYJHy4FiCQz13jEMvMp5SekusMdFNEKbywRSuou43E2dtyMAaaLCRhc4YcLaqfe1SfB5A4baazcSCP` |
+| Upgrade del programa (validación hash vacío) | `4j6BAqMjBy2hoHad9LgdaQpAjQmdnLKwwdbx2gKdakpzgEh76JGH6zcY1nRrWU92Lu3eBkSufBM8vquLq5NxTPde` |
 
 - Registry PDA: `H4BrBQJrvAYSKRzhuG63TK6hkrc9cCM2JWNDPisVMy5J`
 - Credencial de ejemplo: `84dda3d1a9fb44e1a9676efd319de1f1` → ver `/verificar/84dda3d1a9fb44e1a9676efd319de1f1`
