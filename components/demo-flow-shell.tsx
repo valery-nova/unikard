@@ -51,7 +51,7 @@ export function DemoFlowShell({
   const { authenticated, qrOpen, openQr, closeQr, loginWithDemo, logoutDemo } = useUnikardSession();
 
   if (!mounted) {
-    return <div className="min-h-dvh w-full bg-midnight" />;
+    return null;
   }
 
   let activeStep = 2;
