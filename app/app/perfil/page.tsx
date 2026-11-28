@@ -14,6 +14,7 @@ import {
   Fingerprint,
   LogOut,
   Moon,
+  Save,
   Smartphone,
   Stamp,
   Wallet,
@@ -23,7 +24,9 @@ import { WalletButton } from "@/components/wallet-button";
 import { LoginScreen } from "@/components/screens/login-screen";
 import { useUnikardSession } from "@/lib/demo-context";
 import { MOCK_STUDENT } from "@/data/mockStudent";
+import { fetchCredentialsByStudent, fetchProfile } from "@/lib/data";
 import { PROGRAM_ID, shortAddress } from "@/lib/config";
+import type { Credential, Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export default function PerfilPage() {
@@ -32,6 +35,7 @@ export default function PerfilPage() {
   const { publicKey, connected } = useWallet();
   const {
     authenticated,
+    isDemo,
     logoutDemo,
     faceIdEnabled,
     setFaceIdEnabled,
@@ -42,6 +46,12 @@ export default function PerfilPage() {
     institutionalEmail,
   } = useUnikardSession();
 
+  const [realProfile, setRealProfile] = useState<Profile | null>(null);
+  const [realCredential, setRealCredential] = useState<Credential | null>(null);
+  const [nameInput, setNameInput] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const [saveMsg, setSaveMsg] = useState<string | null>(null);
+
   const [solBalance, setSolBalance] = useState<number | null>(null);
   const [airdropping, setAirdropping] = useState(false);
   const [airdropMsg, setAirdropMsg] = useState<string | null>(null);
@@ -49,12 +59,24 @@ export default function PerfilPage() {
   useEffect(() => {
     if (!connected || !publicKey) return;
     let cancelled = false;
+    const addr = publicKey.toBase58();
+
     connection
       .getBalance(publicKey)
       .then((lamports) => {
         if (!cancelled) setSolBalance(lamports / LAMPORTS_PER_SOL);
       })
       .catch(() => {});
+
+    Promise.all([fetchProfile(addr), fetchCredentialsByStudent(addr)]).then(([p, creds]) => {
+      if (cancelled) return;
+      setRealProfile(p);
+      if (p?.display_name) setNameInput(p.display_name);
+      const campus =
+        creds.find((c) => c.type === "campus_id" && c.status === "active") ?? creds[0] ?? null;
+      setRealCredential(campus);
+    });
+
     return () => {
       cancelled = true;
     };
@@ -62,6 +84,31 @@ export default function PerfilPage() {
 
   if (!authenticated) {
     return <LoginScreen />;
+  }
+
+  async function saveProfileName(e: React.FormEvent) {
+    e.preventDefault();
+    if (!publicKey || !nameInput.trim()) return;
+    setSavingName(true);
+    setSaveMsg(null);
+    try {
+      const res = await fetch("/api/profiles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          wallet: publicKey.toBase58(),
+          display_name: nameInput.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo guardar");
+      setRealProfile(data.profile);
+      setSaveMsg("Nombre guardado en Supabase.");
+    } catch (err) {
+      setSaveMsg(err instanceof Error ? err.message : "Error al guardar");
+    } finally {
+      setSavingName(false);
+    }
   }
 
   async function requestAirdrop() {
@@ -81,12 +128,29 @@ export default function PerfilPage() {
     }
   }
 
-  const initials = MOCK_STUDENT.name
-    .split(" ")
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join("")
-    .toUpperCase();
+  const displayName = isDemo
+    ? MOCK_STUDENT.name
+    : realProfile?.display_name ||
+      realCredential?.student_name ||
+      (publicKey ? shortAddress(publicKey.toBase58(), 6) : "Estudiante");
+
+  const displayMajor = isDemo
+    ? MOCK_STUDENT.major
+    : realCredential?.major || "Wallet Solana Devnet";
+
+  const displayUni = isDemo
+    ? MOCK_STUDENT.university
+    : realCredential?.document?.institutionName || "Red UNIKARD";
+
+  const initials =
+    isDemo || realProfile?.display_name || realCredential?.student_name
+      ? displayName
+          .split(" ")
+          .slice(0, 2)
+          .map((p) => p[0])
+          .join("")
+          .toUpperCase()
+      : "UK";
 
   const walletDisplay =
     connected && publicKey ? shortAddress(publicKey.toBase58(), 6) : "Modo Demo (Sin wallet)";
@@ -111,18 +175,50 @@ export default function PerfilPage() {
           {initials}
         </div>
         <div className="min-w-0 space-y-1">
-          <h2 className="truncate text-base font-bold text-cloud">{MOCK_STUDENT.name}</h2>
-          <p className="truncate text-xs text-cloud/75">{MOCK_STUDENT.major}</p>
-          <p className="truncate text-[11px] text-cloud/55">{MOCK_STUDENT.university}</p>
+          <h2 className="truncate text-base font-bold text-cloud">{displayName}</h2>
+          <p className="truncate text-xs text-cloud/75">{displayMajor}</p>
+          <p className="truncate text-[11px] text-cloud/55">{displayUni}</p>
           <span className="inline-flex items-center gap-1 rounded-full border border-mint/45 bg-mint/15 px-2.5 py-0.5 text-[10px] font-semibold text-mint">
             <CheckCircle2 className="h-3 w-3" />
-            Correo Institucional Verificado
+            {isDemo ? "Correo Institucional Verificado" : "Wallet Solana Activa"}
           </span>
-          {institutionalEmail && (
+          {institutionalEmail && isDemo && (
             <p className="truncate font-mono text-[10px] text-cloud/50">{institutionalEmail}</p>
           )}
         </div>
       </GlassCard>
+
+      {/* Real Profile Editor when real wallet connected */}
+      {connected && publicKey && (
+        <GlassCard className="p-4">
+          <form onSubmit={saveProfileName} className="space-y-2.5">
+            <label
+              htmlFor="real-display-name"
+              className="block text-[11px] font-bold uppercase tracking-wider text-cloud/65"
+            >
+              Personalizar tu nombre (Supabase)
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="real-display-name"
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                placeholder="Ej. Tu nombre completo"
+                className="h-10 flex-1 rounded-xl border border-white/15 bg-midnight/75 px-3 text-xs text-cloud focus:border-mint/60 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={savingName || !nameInput.trim()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-electric px-3.5 text-xs font-semibold text-cloud hover:bg-electric/90 disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5" />
+                {savingName ? "…" : "Guardar"}
+              </button>
+            </div>
+            {saveMsg && <p className="text-[11px] text-mint">{saveMsg}</p>}
+          </form>
+        </GlassCard>
+      )}
 
       {/* Billetera Solana Real & Contrato */}
       <section className="space-y-2.5">
@@ -132,7 +228,7 @@ export default function PerfilPage() {
 
         <GlassCard variant="mint" className="space-y-3 p-4">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex min-w-0 items-center gap-2.5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mint/15 text-mint">
                 <Wallet className="h-5 w-5" />
               </div>
